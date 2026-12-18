@@ -20,10 +20,12 @@ slice before feature work begins.
   handler that clears the session and redirects to login on any `401` response.
 - Add **form validation** for the login and registration forms.
 - Establish a **test baseline** for these behaviors with Vitest + Testing Library.
+- Configure **Tailwind CSS v4** (`@tailwindcss/vite`) and record a clean enterprise blue
+  token palette in `src/index.css` and `.agents/design-context.md`.
 
 Deliberately out of scope: customer list/search/pagination/create/edit/delete. That is the
-follow-up change `add-customer-management-ui`. Also out of scope: a CSS framework — the layout
-uses plain CSS / CSS modules.
+follow-up change `add-customer-management-ui`. The design system itself (shared component
+library) is also out of scope beyond the token palette and utility-class convention.
 
 ## Capabilities
 
@@ -43,10 +45,11 @@ None. This is the first change in the repository; `openspec/specs/` is empty.
 
 - **Code**: `src/main.tsx` and `src/App.tsx` replaced; new `src/app/` (shell, router, layout),
   `src/features/auth/` (pages, session context, forms), `src/lib/api/` (client, error types),
-  plus tests alongside each.
-- **Dependencies**: adds `react-router-dom`. Vitest, jsdom, and Testing Library are already
-  installed.
+  plus tests alongside each. `src/index.css` becomes the Tailwind entry with `@theme` tokens;
+  the old Vite splash styles (`src/App.css`) are removed with the template.
+- **Dependencies**: adds `react-router-dom`; `tailwindcss` and `@tailwindcss/vite` are
+  installed as dev dependencies. Vitest, jsdom, and Testing Library are already installed.
 - **Backend**: consumes existing auth endpoints on `http://localhost:8080` through the dev
   proxy. Exact endpoint paths are an assumption to confirm — see `design.md`.
-- **Config**: `vite.config.ts` already proxies `/api` → `http://localhost:8080`; no changes
-  needed there, and the backend is not modified from this repo.
+- **Config**: `vite.config.ts` already proxies `/api` → `http://localhost:8080`; it gains the
+  `tailwindcss()` Vite plugin. The backend is not modified from this repo.

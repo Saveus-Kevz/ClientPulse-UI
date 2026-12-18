@@ -5,7 +5,7 @@ explicitly overrides them.
 
 ## Stack
 
-React + TypeScript + Vite.
+React + TypeScript + Vite + Tailwind CSS v4 (`@tailwindcss/vite`).
 
 ## Commands
 
@@ -30,14 +30,29 @@ Do not claim something works without running the relevant command.
 
 ## Auth convention
 
+- Confirmed auth endpoints: `POST /api/auth/register` (201), `POST /api/auth/login` (200), and
+  `GET /api/auth/me` (200). There is **no sign-out endpoint** — signing out is client-side only
+  and must not call the backend.
 - Send `Authorization: Bearer <token>` on authenticated requests.
+- Persist the session (`token`, `expiresAt`, `user`) under the single `localStorage` key
+  `clientpulse.auth.session`; derive `expiresAt` from `expiresInSeconds` and treat expired
+  sessions as absent. A stored token is confirmed with `GET /api/auth/me` on startup.
+- Backend errors are RFC 9457 `ProblemDetail` responses; the API layer maps them into `ApiError`
+  (`status`, `code`, `message`, `details`).
 - Handle `401` by clearing the session and redirecting to login.
+- Read auth state through `AuthProvider`/`useAuth` in `src/features/auth/`; make API calls through
+  `src/lib/api/client.ts` using relative `/api/...` paths.
 
 ## UI conventions
 
 - Functional components only — no class components.
 - Type all API responses. `any` is forbidden.
 - Validate form input.
+- Style with Tailwind utility classes. Design tokens (clean enterprise blue palette, Inter
+  font stack, radius) are declared in `src/index.css` (`@theme`) and documented in
+  `.agents/design-context.md`. Never hard-code hex colors — use token classes such as
+  `bg-primary`, `text-neutral-700`, or `border-neutral-200`.
+- For dashboard/table/admin screens, follow the `dashboard-design` skill in `.agents/skills/`.
 
 ## Boundaries
 
