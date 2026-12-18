@@ -5,7 +5,7 @@ explicitly overrides them.
 
 ## Stack
 
-React + TypeScript + Vite.
+React + TypeScript + Vite + Tailwind CSS v4 (`@tailwindcss/vite`).
 
 ## Commands
 
@@ -38,6 +38,11 @@ Do not claim something works without running the relevant command.
 - Functional components only — no class components.
 - Type all API responses. `any` is forbidden.
 - Validate form input.
+- Style with Tailwind utility classes. Design tokens (clean enterprise blue palette, Inter
+  font stack, radius) are declared in `src/index.css` (`@theme`) and documented in
+  `.agents/design-context.md`. Never hard-code hex colors — use token classes such as
+  `bg-primary`, `text-neutral-700`, or `border-neutral-200`.
+- For dashboard/table/admin screens, follow the `dashboard-design` skill in `.agents/skills/`.
 
 ## Boundaries
 

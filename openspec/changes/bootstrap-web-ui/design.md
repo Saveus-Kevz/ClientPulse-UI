@@ -7,7 +7,9 @@ See `proposal.md` — Why. The relevant current state:
 - The app is the untouched Vite `react-ts` template: `src/main.tsx` mounts `src/App.tsx`, which
   renders a splash page. There is no router, no state management, no HTTP layer.
 - `vite.config.ts` already proxies `/api` → `http://localhost:8080` with `changeOrigin`, and
-  Vitest is configured with the `jsdom` environment.
+  Vitest is configured with the `jsdom` environment. Tailwind CSS v4 is wired through
+  `@tailwindcss/vite`, with design tokens declared in `src/index.css` (`@theme`) and documented
+  in `.agents/design-context.md`.
 - `AGENTS.md` fixes the conventions this design must satisfy: functional components, typed API
   responses, no `any`, form validation, `Authorization: Bearer <token>`, and `401` → clear
   session + redirect to login.
@@ -104,12 +106,23 @@ while any message is non-empty.
 - *Revisit when*: customer-management forms arrive (many fields, cross-field rules) — that is
   the natural point to adopt `react-hook-form` + `zod` in a dedicated change.
 
-### Layout and styling: plain CSS modules
+### Layout and styling: Tailwind CSS v4 with a clean enterprise blue theme
 
-`AppLayout` renders a header (brand, nav, session actions) and a `<main>` content region; each
-component imports its own `*.module.css`.
+`AppLayout` renders a header (brand, nav, session actions) and a `<main>` content region, styled
+with Tailwind utility classes. Design tokens live in `src/index.css` under `@theme` (primary,
+neutral, status, chart, fonts, radius) and are documented in `.agents/design-context.md`;
+components use token classes (`bg-primary`, `text-neutral-700`, `border-neutral-200`) rather
+than raw hex values.
 
-- *Why*: no build-config change, no new convention to document, and the shell is small.
+- *Why*: utility classes keep styles beside the markup, the Vite plugin requires no PostCSS or
+  `tailwind.config`, and the installed `dashboard-design` skill's patterns are Tailwind-native.
+- *Why this palette*: clean enterprise blue — `#2563EB` primary on slate neutrals, Inter stack,
+  restrained surfaces — matches ClientPulse's professional/CRM audience.
+- *Trade-off*: long class strings are possible; extract a small component when a class list
+  repeats. The `dashboard-design` skill's Tailwind examples use placeholder `indigo-*`/`gray-*`
+  classes and must be mapped to our token classes.
+- *Alternatives*: plain CSS modules (rejected — user chose Tailwind to align with the design
+  skill); a component library (out of scope for this change).
 
 ### Testing: Vitest + Testing Library, colocated
 

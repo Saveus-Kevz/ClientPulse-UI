@@ -10,6 +10,10 @@
 - [ ] 1.2 Install `react-router-dom` and confirm `npm run build` still succeeds.
 - [ ] 1.3 Add `src/test/renderWithProviders.tsx` (memory router + auth provider) and a `fetch`
       stub helper. Verified by: a trivial placeholder test using both passes under `npm test`.
+- [x] 1.4 Configure Tailwind CSS v4: install `tailwindcss` and `@tailwindcss/vite`, add the
+      plugin to `vite.config.ts`, import Tailwind in `src/index.css` with the clean enterprise
+      blue `@theme` tokens, and record them in `.agents/design-context.md`. Verified by:
+      `npm run build`, `npm test`, and `npm run lint` pass with the plugin active.
 
 ## 2. Typed API client
 
@@ -51,8 +55,9 @@
       `createBrowserRouter` and a route `errorElement`. Verified by: router tests rendering a
       declared route and an unmatched path.
 - [ ] 4.2 Implement `AppLayout` with a persistent header (brand, nav, session actions) and a
-      content region rendering `<Outlet />`, styled with a CSS module. Verified by: a test
-      asserting the header stays mounted while the routed content changes.
+      content region rendering `<Outlet />`, styled with Tailwind utility classes and the theme
+      tokens (no raw hex values). Verified by: a test asserting the header stays mounted while
+      the routed content changes.
 - [ ] 4.3 Implement `ProtectedLayout`: render the outlet when a session is active, otherwise
       redirect to `/login` carrying the requested location. Verified by: tests for authenticated
       and unauthenticated access.
