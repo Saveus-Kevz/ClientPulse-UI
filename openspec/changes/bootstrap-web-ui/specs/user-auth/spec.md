@@ -52,20 +52,26 @@ a returning user is not asked to sign in again.
 - **WHEN** the application starts with a stored session
 - **THEN** the session is confirmed with the backend before the user is treated as signed in
 
+#### Scenario: Stored session has already expired
+
+- **WHEN** the application starts with a stored session whose recorded expiry has passed
+- **THEN** the session is discarded and the user is treated as unauthenticated without contacting the backend
+
 ### Requirement: Users can sign out
 
-The UI SHALL provide a sign-out action that ends the session on the client and notifies the
-backend.
+The UI SHALL provide a sign-out action that ends the session entirely on the client. The API
+issues stateless bearer tokens and exposes no sign-out endpoint, so the UI MUST NOT call the
+backend in order to sign out.
 
 #### Scenario: Sign out
 
 - **WHEN** a signed-in user activates sign out
-- **THEN** the stored session is cleared, the backend is notified, and the user is returned to the login screen
+- **THEN** the stored token and user are cleared and the user is returned to the login screen
 
-#### Scenario: Sign out succeeds even if the backend call fails
+#### Scenario: Sign out requires no backend call
 
-- **WHEN** the backend is unreachable during sign out
-- **THEN** the client session is still cleared and the user is still returned to the login screen
+- **WHEN** a signed-in user activates sign out
+- **THEN** no request is sent to the backend, and the user is still returned to the login screen even if the backend is unreachable
 
 ### Requirement: Protected screens require a session
 
@@ -98,13 +104,20 @@ and send the user to the login screen.
 
 ### Requirement: Forms validate before submitting
 
-Login and registration forms SHALL validate required fields and basic format (such as email
-shape and matching passwords) before contacting the backend.
+Login and registration forms SHALL validate input before contacting the backend, mirroring the
+API's constraints: a required, well-formed email of at most 255 characters, and a password of 8
+to 72 characters. Registration SHALL additionally require a confirmation entry that matches the
+password; that check is client-side only and the confirmation is not sent.
 
 #### Scenario: Invalid input blocks submission
 
-- **WHEN** a user submits a form with missing or malformed fields
+- **WHEN** a user submits a form with a missing or malformed email, or a password outside 8–72 characters
 - **THEN** the request is not sent and each offending field shows an inline message
+
+#### Scenario: Password confirmation mismatch
+
+- **WHEN** a visitor submits registration with a confirmation that does not match the password
+- **THEN** the request is not sent and the confirmation field shows an inline message
 
 #### Scenario: Valid input proceeds
 

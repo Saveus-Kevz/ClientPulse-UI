@@ -58,13 +58,18 @@ A single `AuthProvider` owns `{ user, token, status }` and exposes `login`, `reg
 
 ### Session bootstrap: confirm the stored token before trusting it
 
-On startup, if a token exists, `AuthProvider` calls `GET /api/auth/me` and only then marks the
-session active; a `401` during bootstrap clears storage and falls through to unauthenticated.
+On startup, a stored token is trusted only if it is still within its recorded expiry. If it is,
+`AuthProvider` calls `GET /api/auth/me` and marks the session active only on success; a `401`
+clears storage and falls through to unauthenticated. If the recorded expiry has already passed,
+storage is cleared without any request.
 
 - *Why*: a stale token in `localStorage` must not render protected screens before it is proven
   valid (spec: "Stored session is not trusted blindly").
-- *Trade-off*: one extra request on cold start; the shell renders a neutral loading state until
-  bootstrap settles.
+- *Expiry*: `AuthResponse.expiresInSeconds` is converted to an absolute timestamp at sign-in and
+  stored beside the token, so an obviously dead token costs nothing on cold start and there is no
+  timer to manage — expiry is evaluated whenever the session is read.
+- *Trade-off*: one extra request on cold start for a live token; the shell renders a neutral
+  loading state until bootstrap settles.
 
 ### HTTP: a thin typed `fetch` wrapper, no axios
 
@@ -113,6 +118,21 @@ component imports its own `*.module.css`.
 - `localStorage` is cleared between tests; explicit `afterEach(cleanup)` stays, since
   `globals: false` means Testing Library's auto-cleanup does not register.
 
+### API contract (confirmed)
+
+Read directly from `ClientPulse/src/main/java/com/example/ClientPulse/auth/AuthController.java`
+and its records:
+
+- `POST /api/auth/register` → `201`, body `{ email, password }`, returns `AuthResponse`.
+- `POST /api/auth/login` → `200`, body `{ email, password }`, returns `AuthResponse`.
+- `GET /api/auth/me` → `200`, returns `{ id: UUID, email, role }`; requires a bearer token.
+- **No sign-out endpoint.** `SecurityConfig` is `STATELESS` and permits only register/login (plus
+  Swagger and H2 console) anonymously; every other path requires a valid JWT.
+- `AuthResponse` = `{ accessToken, tokenType, expiresInSeconds, user: { id, email, role } }`.
+- Backend validation to mirror in the UI: email required, valid, ≤255 chars; password 8–72.
+
+`src/lib/api/auth.ts` declares these types and is the only file that names the paths.
+
 ### Directory shape
 
 ```
@@ -128,15 +148,16 @@ Feature-first folders keep the follow-up `add-customer-management-ui` additive: 
 
 ## Risks / Trade-offs
 
-- **Backend endpoint paths are assumed, not confirmed.** The design assumes
-  `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`,
-  and a JSON body containing at least a token. → Confirm against the backend (Swagger/OpenAPI or
-  the controller) before implementation; if paths differ, only `src/lib/api/auth.ts` changes.
-  This is the one unknown that could alter task order, so it is verified in the first task.
+- **The auth contract is confirmed, not assumed.** It was read directly from
+  `ClientPulse/src/main/java/com/example/ClientPulse/auth/AuthController.java` and its records —
+  see "API contract (confirmed)" below. Notably there is **no sign-out endpoint**, so sign-out is
+  client-side only. If the backend changes these paths, only `src/lib/api/auth.ts` is affected.
+  Re-verify against `/v3/api-docs` in task 1.1.
 - **Token in `localStorage` is XSS-readable.** → Accepted; no other secrets client-side, tokens
   short-lived. Documented in `AGENTS.md` boundaries so it is a conscious choice.
-- **`/api/auth/me` on every cold start adds latency.** → Neutral loading state in the shell;
-  the call is small and cached implicitly by the browser only when the backend sets headers.
+- **`/api/auth/me` on cold start for a live token adds latency.** → Short-circuited entirely for
+  expired tokens, bounded to one small call otherwise, with a neutral loading state in the shell
+  while it settles.
 - **Router v7 data APIs are newer than most examples.** → Keep to `createBrowserRouter`,
   `RouterProvider`, `Outlet`, `Navigate`, `useNavigate`, `useLocation` — the stable subset.
 - **Two `401` sources (bootstrap vs. in-session) can double-redirect.** → The handler is
@@ -145,6 +166,5 @@ Feature-first folders keep the follow-up `add-customer-management-ui` additive: 
 
 ## Open Questions
 
-- Whether the backend returns the user profile alongside the token on login (if it does, the
-  bootstrap `/me` call can be skipped on the first load). Does not change the specs or task
-  breakdown.
+None. The login response already carries the user profile, so bootstrap only needs the extra
+`/me` call when restoring a session from storage — already covered by the design above.
