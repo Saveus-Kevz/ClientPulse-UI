@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { primaryButtonClass } from '../features/customers/customer-ui'
 import { useAuth } from '../features/auth/useAuth'
 
 export function HomePage() {
@@ -16,13 +18,13 @@ export function HomePage() {
       </div>
 
       <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
-        <h2 className="font-heading text-lg font-semibold text-neutral-900">
-          Customer management is next
-        </h2>
+        <h2 className="font-heading text-lg font-semibold text-neutral-900">Customers</h2>
         <p className="mt-2 text-sm text-neutral-600">
-          The application shell and authentication are in place. Customer views will arrive in a
-          follow-up change.
+          Search your customer book, review details, and keep records up to date.
         </p>
+        <Link to="/customers" className={`mt-4 inline-block ${primaryButtonClass}`}>
+          View customers
+        </Link>
       </div>
     </section>
   )

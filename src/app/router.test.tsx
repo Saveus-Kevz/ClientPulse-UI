@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RouteObject } from 'react-router-dom'
 import { AUTH_STORAGE_KEY } from '../features/auth/session-storage'
@@ -37,6 +37,7 @@ describe('router', () => {
     renderRoutes(routes, { initialEntries: ['/login'] })
 
     expect(screen.getByRole('heading', { name: 'Sign in to ClientPulse' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Customers' })).toBeNull()
   })
 
   it('renders the not-found screen with a link back to the home route for an unmatched path', () => {
@@ -66,6 +67,72 @@ describe('router', () => {
       await screen.findByRole('heading', { name: 'Welcome to ClientPulse' }),
     ).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Customers' }).getAttribute('href')).toBe(
+      '/customers',
+    )
+    expect(screen.getByRole('link', { name: 'View customers' }).getAttribute('href')).toBe(
+      '/customers',
+    )
+  })
+
+  it('returns an unauthenticated visitor to the requested customers path after sign-in', async () => {
+    const authResponse = {
+      accessToken: 'jwt-token',
+      tokenType: 'Bearer',
+      expiresInSeconds: 3600,
+      user,
+    }
+    const fetchMock = stubFetch((input) => {
+      const url = String(input)
+      if (url === '/api/auth/login') return jsonResponse(authResponse)
+      if (url.startsWith('/api/customers')) {
+        return jsonResponse({
+          content: [],
+          page: 0,
+          size: 15,
+          totalElements: 0,
+          totalPages: 0,
+        })
+      }
+      throw new Error(`unexpected request: ${url}`)
+    })
+    const { router } = renderRoutes(routes, {
+      initialEntries: ['/customers?q=ada&status=ACTIVE'],
+    })
+
+    expect(
+      await screen.findByRole('heading', { name: 'Sign in to ClientPulse' }),
+    ).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/login')
+
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'ada@example.com' },
+    })
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'password1' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Customers' })).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/customers')
+    expect(router.state.location.search).toBe('?q=ada&status=ACTIVE')
+    await waitFor(() => {
+      expect(fetchMock.mock.calls.map((call) => String(call[0]))).toContain(
+        '/api/customers?q=ada&status=ACTIVE&page=0&size=15',
+      )
+    })
+  })
+
+  it('redirects an unauthenticated visitor from a nested customer route to login', async () => {
+    const { router } = renderRoutes(routes, { initialEntries: ['/customers/new'] })
+
+    expect(
+      await screen.findByRole('heading', { name: 'Sign in to ClientPulse' }),
+    ).toBeTruthy()
+    expect(router.state.location.pathname).toBe('/login')
+    expect(router.state.location.state).toMatchObject({
+      from: { pathname: '/customers/new' },
+    })
   })
 
   it('contains a screen render error in the content region and keeps the header usable', async () => {

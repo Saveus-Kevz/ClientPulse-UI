@@ -39,6 +39,9 @@ export function AppLayout() {
                 <Link to="/" className={navLinkClass}>
                   Home
                 </Link>
+                <Link to="/customers" className={navLinkClass}>
+                  Customers
+                </Link>
                 {user !== null && (
                   <span className="hidden text-sm text-neutral-500 sm:inline">{user.email}</span>
                 )}

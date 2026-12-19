@@ -180,7 +180,7 @@ describe('AuthProvider', () => {
     })
   })
 
-  it('wires a 401 from any request to sessionExpired and clears the session', async () => {
+  it('wires a 401 from an arbitrary request to sessionExpired and clears the session', async () => {
     const fetchMock = stubFetch((input) => {
       if (String(input) === '/api/auth/login') return jsonResponse(authResponse)
       return jsonResponse({ title: 'Unauthorized', detail: 'Authentication required' }, 401)
